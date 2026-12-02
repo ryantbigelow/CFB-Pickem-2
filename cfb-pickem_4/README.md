@@ -117,10 +117,10 @@ sequence, all season, on its own. Noon is exact for the regular season
 with the clock, and an hour early on a handful of bowl weekends isn't worth
 a second cron over.
 
-That auto-advance is a blunt "move forward exactly one," which is right
-most Sundays but not around the bowls (they don't line up one-per-week the
-way the regular season does) or if a week needs to be skipped or redone. For
-those, there's a **Change week** button next to the week name at the top of
+The auto-advance follows each period's dates: a period that covers
+several weekends (the bowl periods) stays open until the Sunday before it
+ends, then moves on. The postseason schedule is in `db/migrate-009.sql`.
+If a week needs to be skipped or redone anyway, there's a **Change week** button next to the week name at the top of
 the Picks page — pick any period from the list and enter the passphrase.
 Whatever the button sets stands as the new starting point for the following
 Sunday's auto-advance; nothing needs to be reconciled between the two.

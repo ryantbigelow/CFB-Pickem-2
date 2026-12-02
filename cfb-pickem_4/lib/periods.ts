@@ -14,20 +14,47 @@
  */
 
 import { db, activePeriod } from "./db";
+import { APP_TIMEZONE, todayKeyIn } from "./time";
 
 export type AdvanceResult =
   | { advanced: true; from: string; to: string }
   | { advanced: false; reason: string };
 
-/** Close whatever period is open, open the next one by seq. If nothing is
- * currently open, opens the earliest 'upcoming' period instead of
- * guessing which one "next" means. */
+/**
+ * Whether the open period still has more than this weekend left, judged
+ * from its window_end (periods table) in the pool's own timezone.
+ *
+ * Every period's window ends on a MONDAY (Monday-night games belong to the
+ * week they're played in), and the cron fires on SUNDAY -- so "ends
+ * tomorrow or sooner" means this is the Sunday to flip. A window ending
+ * later than tomorrow means the period spans more weekends, so hold.
+ * Regular-season weeks are a single Tue-Mon week, so this is a no-op for
+ * them; it's what lets a multi-week bowl period stay open across several
+ * Sundays instead of being bumped forward every week. A period with no
+ * window falls back to the old behavior (advance every Sunday).
+ */
+export function periodStillRunning(windowEnd: string | null | undefined, now = new Date()): boolean {
+  if (!windowEnd) return false;
+  const tomorrow = todayKeyIn(APP_TIMEZONE, new Date(now.getTime() + 86_400_000));
+  return windowEnd > tomorrow;
+}
+
+/** Close whatever period is open, open the next one by seq -- unless the
+ * open period's own dates say it runs past this weekend (see
+ * periodStillRunning). If nothing is currently open, opens the earliest
+ * 'upcoming' period instead of guessing which one "next" means. */
 export async function advanceToNextPeriod(): Promise<AdvanceResult> {
   const active = await activePeriod();
   if (!active) return { advanced: false, reason: "no active season" };
-  const { period, periods } = active;
+  const { periods } = active;
 
   const currentlyOpen = periods.find((p: any) => p.status === "open");
+  if (currentlyOpen && periodStillRunning(currentlyOpen.window_end)) {
+    return {
+      advanced: false,
+      reason: `"${currentlyOpen.label}" runs through ${currentlyOpen.window_end} -- holding`,
+    };
+  }
   if (!currentlyOpen) {
     const first = periods.find((p: any) => p.status === "upcoming");
     if (!first) return { advanced: false, reason: "no upcoming period to open" };

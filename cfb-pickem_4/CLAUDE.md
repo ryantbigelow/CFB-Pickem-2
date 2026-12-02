@@ -460,9 +460,22 @@ on its own: whatever period is `open` gets `locked`, and the next one by
 Weekend Preview — same caveat applies: it's a carve-out Ryan asked for by
 name, not license to automate anything else on your own initiative.
 
-**It's unconditional, on purpose.** No "did this already run this week"
-check — it's a pure function of whatever periods.status currently says.
-That's what makes the manual override safe: the **Change week** button on
+**It follows the period's dates, not the calendar week** (December 2026).
+Bowl periods span several Sundays, and a blind "move forward one" would
+have run through all four postseason periods by Dec 27. So: every
+period's window ends on a Monday, and the Sunday cron advances only when
+the open period's `window_end` is tomorrow or sooner (in `APP_TIMEZONE`);
+otherwise it returns "holding" (`periodStillRunning()`). A regular-season
+week is a single Tue–Mon window, so it flips every Sunday exactly as
+before; a period with no window falls back to the weekly flip. The 26-27
+postseason schedule is in `db/migrate-009.sql` (Chmp Dec 1–14 incl.
+Army–Navy, 2 picks; Bowl 1 Dec 15–28; Bowl 2 Dec 29–Jan 4; CFB Jan 5–25).
+2026 had only 13 regular-season Saturdays, so "Wk 14" went unused — count
+the Saturdays when setting up a future season.
+
+**Otherwise stateless, on purpose.** No "did this already run this week"
+check — it's a pure function of periods.status, the open period's
+window, and today's date. That's what makes the manual override safe: the **Change week** button on
 the Picks page (`app/period-selector.tsx` → `/api/set-period` →
 `setOpenPeriodById()`) can jump to any period, any time, and next Sunday's
 cron just continues forward from wherever that landed. Nothing needs
