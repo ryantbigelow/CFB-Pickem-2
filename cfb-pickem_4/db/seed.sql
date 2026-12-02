@@ -53,12 +53,12 @@ from seasons s, (values
   (13,'Wk 13',2,'upcoming',  '2026-11-24'::date, '2026-11-30'::date),
   (14,'Wk 14',2,'upcoming',  '2026-12-01'::date, '2026-12-07'::date),
   -- Postseason, as actually scheduled in December 2026 (db/migrate-009.sql
-  -- has the reasoning): 2026 had only 13 regular-season Saturdays, so Wk 14
+  -- and migrate-010.sql have the reasoning): 2026 had only 13 regular-season Saturdays, so Wk 14
   -- went unused and Chmp covered championship week through Army-Navy.
   (15,'Chmp',2,'upcoming',   '2026-12-01'::date, '2026-12-14'::date),
-  (16,'Bowl 1',2,'upcoming', '2026-12-15'::date, '2026-12-28'::date),
-  (17,'Bowl 2',2,'upcoming', '2026-12-29'::date, '2027-01-04'::date),
-  (18,'CFB',1,'upcoming',    '2027-01-05'::date, '2027-01-25'::date)
+  (16,'Bowl 1',2,'upcoming', '2026-12-15'::date, '2026-12-21'::date),
+  (17,'Bowl 2',2,'upcoming', '2026-12-22'::date, '2026-12-28'::date),
+  (18,'CFB',1,'upcoming',    '2026-12-29'::date, '2027-01-25'::date)
 ) v(seq,label,ppp,st,ws,we)
 where s.label = '26-27'
 on conflict (season_id, seq) do nothing;

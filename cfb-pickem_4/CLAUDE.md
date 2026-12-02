@@ -468,8 +468,9 @@ the open period's `window_end` is tomorrow or sooner (in `APP_TIMEZONE`);
 otherwise it returns "holding" (`periodStillRunning()`). A regular-season
 week is a single Tue–Mon window, so it flips every Sunday exactly as
 before; a period with no window falls back to the weekly flip. The 26-27
-postseason schedule is in `db/migrate-009.sql` (Chmp Dec 1–14 incl.
-Army–Navy, 2 picks; Bowl 1 Dec 15–28, 2 picks; Bowl 2 Dec 29–Jan 4, 2 picks; CFB Jan 5–25, 1 pick).
+postseason schedule is in `db/migrate-009.sql` + `db/migrate-010.sql` (Chmp
+Dec 1–14 incl. Army–Navy, 2 picks; Bowl 1 Dec 15–21, 2 picks; Bowl 2
+Dec 22–28, 2 picks; CFB Dec 29–Jan 25, 1 pick).
 2026 had only 13 regular-season Saturdays, so "Wk 14" went unused — count
 the Saturdays when setting up a future season.
 

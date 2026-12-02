@@ -119,7 +119,8 @@ a second cron over.
 
 The auto-advance follows each period's dates: a period that covers
 several weekends (the bowl periods) stays open until the Sunday before it
-ends, then moves on. The postseason schedule is in `db/migrate-009.sql`.
+ends, then moves on. The postseason schedule is in `db/migrate-009.sql`
+and `db/migrate-010.sql`.
 If a week needs to be skipped or redone anyway, there's a **Change week** button next to the week name at the top of
 the Picks page — pick any period from the list and enter the passphrase.
 Whatever the button sets stands as the new starting point for the following
