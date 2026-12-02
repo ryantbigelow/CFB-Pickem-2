@@ -515,6 +515,45 @@ export async function generateWeekendPreview(force = false): Promise<PreviewResu
   return { skipped: false, periodLabel: period.label };
 }
 
+// The exact shape GeneratedContent expects, enforced by the API via
+// output_config.format (structured outputs). Every object needs
+// additionalProperties:false and a full required list, and the schema can't
+// use min/max constraints -- those are API rules, not choices. "lock" is
+// either the call or null (null only when every game this week is already
+// final; the generator enforces that the ref is a real upcoming pick).
+const COLUMN_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["intro", "players", "lock"],
+  properties: {
+    intro: { type: "string" },
+    players: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["name", "blurb"],
+        properties: { name: { type: "string" }, blurb: { type: "string" } },
+      },
+    },
+    lock: {
+      anyOf: [
+        {
+          type: "object",
+          additionalProperties: false,
+          required: ["ref", "call", "blurb"],
+          properties: {
+            ref: { type: "string" },
+            call: { type: "string", enum: ["win", "lose"] },
+            blurb: { type: "string" },
+          },
+        },
+        { type: "null" },
+      ],
+    },
+  },
+} as const;
+
 async function callClaude(data: unknown): Promise<GeneratedContent> {
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) throw new Error("ANTHROPIC_API_KEY is not set.");
@@ -540,7 +579,16 @@ async function callClaude(data: unknown): Promise<GeneratedContent> {
       // column, and effort "high" (the default) is what we're paying Opus
       // for. CLAUDE_TIMEOUT_MS is the real ceiling, not this number.
       max_tokens: 16000,
-      output_config: { effort: "high" },
+      // format: the API itself constrains the reply to COLUMN_SCHEMA, so it
+      // always parses. Before this, the column was "please respond with
+      // only raw JSON," and one stray character in a joke was enough to
+      // throw the whole thing away -- that's exactly what killed the
+      // Nov 28 preview: a finished, complete column (stop_reason=end_turn)
+      // that JSON.parse rejected. Asking nicely is not a format guarantee.
+      output_config: {
+        effort: "high",
+        format: { type: "json_schema", schema: COLUMN_SCHEMA },
+      },
       system: SYSTEM_PROMPT,
       messages: [{ role: "user", content: JSON.stringify(data) }],
     }),
@@ -703,8 +751,8 @@ HARD RULES:
   vibes alone is fine too. If lockCandidates is EMPTY (every game this
   week already finished), set "lock" to null.
 
-OUTPUT: respond with ONLY raw JSON, no markdown fences, no commentary
-before or after, matching exactly this shape:
+OUTPUT: your reply is constrained to a JSON schema; this is what each field
+is for:
 {
   "intro": "1-2 short paragraphs setting up the weekend -- leading with alreadyPlayed if there is any",
   "players": [ { "name": "...", "blurb": "2-4 sentences, shaped per formatForThisWeek" }, ... ],

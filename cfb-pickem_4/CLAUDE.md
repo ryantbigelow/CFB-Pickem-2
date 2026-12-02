@@ -413,6 +413,18 @@ of the old "parsed the wrong content block" bug (a different failure with
 the same "invalid JSON" symptom, fixed separately — see the git history on
 this file).
 
+**The column's JSON is enforced by the API, not requested** (December
+2026). `callClaude()` sends `output_config.format` with `COLUMN_SCHEMA`
+(structured outputs), so the reply always parses. Before this, the prompt
+just said "respond with only raw JSON," and the Nov 28 preview was lost
+that way: a complete, finished column (`stop_reason: end_turn`) that
+`JSON.parse` rejected over one stray character, most likely a quote inside
+a joke. If you change the column's fields, change `COLUMN_SCHEMA` and
+`GeneratedContent` together; every object in the schema needs
+`additionalProperties: false` and a full `required` list, and min/max
+constraints aren't allowed (API rules). Don't take `format` out to "fix"
+a schema error.
+
 **It's Opus 5 now, with a five-minute route budget** (October 2026 —
 Ryan asked for both). `app/api/generate-preview/route.ts` has
 `maxDuration = 300`, which on Vercel's Hobby plan requires Fluid Compute
