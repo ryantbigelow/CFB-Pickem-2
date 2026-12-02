@@ -56,9 +56,9 @@ from seasons s, (values
   -- has the reasoning): 2026 had only 13 regular-season Saturdays, so Wk 14
   -- went unused and Chmp covered championship week through Army-Navy.
   (15,'Chmp',2,'upcoming',   '2026-12-01'::date, '2026-12-14'::date),
-  (16,'Bowl 1',1,'upcoming', '2026-12-15'::date, '2026-12-28'::date),
+  (16,'Bowl 1',2,'upcoming', '2026-12-15'::date, '2026-12-28'::date),
   (17,'Bowl 2',2,'upcoming', '2026-12-29'::date, '2027-01-04'::date),
-  (18,'CFB',2,'upcoming',    '2027-01-05'::date, '2027-01-25'::date)
+  (18,'CFB',1,'upcoming',    '2027-01-05'::date, '2027-01-25'::date)
 ) v(seq,label,ppp,st,ws,we)
 where s.label = '26-27'
 on conflict (season_id, seq) do nothing;
