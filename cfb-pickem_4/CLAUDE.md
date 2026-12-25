@@ -551,6 +551,34 @@ hand, CFB's pick count). Before the 27-28 regular season ends:
    Jan 3–4 almost did) mean a game shows up nowhere.
 5. Check the live `periods` table afterward, not just the repo.
 
+**Ryan's idea for 27-28: separate the bowls from the playoff.** One or more
+"Bowls" periods for the non-playoff bowls, then CFP periods for the
+playoff games, instead of slicing December by date. Ryan expects the
+playoff to grow to 24 teams for 27-28 — confirm the format and dates
+first, don't assume. More playoff games make this work better: a round
+or two per period gives plenty of slots for 2 picks each. Two rules
+still hold: (a) a single game has only 4 slots, so a title-game-only
+period can't give 6 players a pick — keep the title with the semis;
+(b) playoff and bowl games share dates, so date windows alone can't
+sort them. Two code changes needed before this can run, built and
+tested in the offseason, not during bowl week:
+
+- **Sort games by playoff vs. bowl, not just date.** Either a flag on
+  `games` (set from ESPN's event notes, e.g. "College Football Playoff
+  Quarterfinal", or by hand), or a rule in `refreshLinesIfStale()` that
+  never re-imports a game that already belongs to another period
+  (today the upsert is keyed on `period_id, external_id`, so the
+  same game can land in two periods).
+- **Scoreboard, score sync and grading must cover every period with
+  unfinished picked games, not just the open one.** Today
+  `app/scoreboard/page.tsx`, `app/page.tsx` and `/api/refresh` all call
+  `syncScores()`/`gradeFinished()` for the open period only, so a
+  picked game in a period that's already closed stops getting scores
+  and is never graded automatically. Overlapping bowl/CFP periods
+  would hit this right away. (It's also a latent hole for any Monday
+  game picked in a week that closes Sunday — hasn't bitten as of Dec
+  2026: zero ungraded picks on started games.)
+
 ## Open questions — ask Ryan, don't guess
 
 - Nothing blocking.
