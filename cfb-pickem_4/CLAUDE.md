@@ -481,8 +481,9 @@ otherwise it returns "holding" (`periodStillRunning()`). A regular-season
 week is a single Tue–Mon window, so it flips every Sunday exactly as
 before; a period with no window falls back to the weekly flip. The 26-27
 postseason schedule as it actually ran is in `db/migrate-009.sql` (Chmp
-Dec 1–14 incl. Army–Navy; Bowl 1 Dec 15–28; Bowl 2 Dec 29–Jan 4; CFB
-Jan 5–25, 1 pick; the rest 2 picks). A one-week Bowl 1/Bowl 2 split was written up
+Dec 1–14 incl. Army–Navy; Bowl 1 Dec 15–24; Bowl 2 Dec 25–Jan 2, opened
+early on Christmas with Bowl 1's seven unpicked games moved into it;
+CFB Jan 3–25, 1 pick; the rest 2 picks). A one-week Bowl 1/Bowl 2 split was written up
 but never run in Supabase; when Mark picked a Dec 23 game under Bowl 1,
 the family chose to keep Bowl 1 as made, and that file was removed.
 **Check the live `periods` table (Supabase MCP) before assuming a
@@ -530,6 +531,25 @@ had a `try/catch` for (`app/page.tsx` and friends show `e.message`;
 `app/layout.tsx`'s nav fails soft to "database not connected"). If this
 happens again, the page will now say what actually went wrong instead of
 pointing at `db/seed.sql`.
+
+## Next season: plan the postseason before December
+
+Ryan's note (Dec 2026): **plan the postseason periods out ahead of time
+so it isn't so messy.** The 26-27 postseason was set up week by week and
+changed four times (Chmp pick count, Army–Navy, a Bowl split that was
+never run, Bowl 2 opened early on Christmas with games moved over by
+hand, CFB's pick count). Before the 27-28 regular season ends:
+
+1. Count the regular-season Saturdays (2026 had 13, so "Wk 14" sat empty).
+2. Pull the real bowl and playoff calendar once it's announced and write
+   every postseason period's dates, `picks_per_player`, and Sunday flip
+   in one migration, then show Ryan the whole schedule as a calendar
+   for a yes before running it.
+3. Size each period by its game count: 6 players × picks each must leave
+   room in 4 slots per game (CFB has ~3 games = 12 slots, so 1 pick).
+4. Make sure every game day falls in exactly one window — gaps (like
+   Jan 3–4 almost did) mean a game shows up nowhere.
+5. Check the live `periods` table afterward, not just the repo.
 
 ## Open questions — ask Ryan, don't guess
 
