@@ -1,5 +1,6 @@
 import { db, activePeriod, GridRow, Payout } from "@/lib/db";
 import { money } from "@/lib/format";
+import MoneyChart, { MoneySeries } from "./money-chart";
 
 export const dynamic = "force-dynamic";
 
@@ -12,9 +13,10 @@ export default async function Results() {
   }
   if (!active) return <p className="sub">No active season.</p>;
 
-  const [{ data: grid }, { data: pay }] = await Promise.all([
+  const [{ data: grid }, { data: pay }, { data: seasonRow }] = await Promise.all([
     db().from("weekly_grid").select("*").eq("season_id", active.season.id).order("seq"),
     db().from("payouts").select("*").eq("season_id", active.season.id),
+    db().from("seasons").select("stake_usd").eq("id", active.season.id).single(),
   ]);
 
   const rows = (grid ?? []) as GridRow[];
@@ -53,6 +55,29 @@ export default async function Results() {
   );
 
   const anyPlayed = rows.some((r) => r.w + r.l > 0);
+
+  // The running money chart: each player's cumulative net $ after every
+  // period that has graded picks, starting from $0. Same formula as the
+  // payouts view (CLAUDE.md, "Money"), applied one period at a time:
+  //   stake x [ n x (your W-L that week) - (pool's W-L that week) ]
+  // so the last point is exactly the Money row. n is the roster size --
+  // every roster player has a weekly_grid row, so names.length is it.
+  const stake = Number(seasonRow?.stake_usd ?? 10);
+  const chartPeriods = periods.filter(([seq]) => played.has(seq));
+  const running = Object.fromEntries(names.map((n) => [n, [0]])) as Record<string, number[]>;
+  for (const [seq] of chartPeriods) {
+    const wl = names.map((n) => {
+      const c = cell(seq, n);
+      return c ? c.w - c.l : 0;
+    });
+    const pool = wl.reduce((a, b) => a + b, 0);
+    names.forEach((n, i) => {
+      const prev = running[n][running[n].length - 1];
+      running[n].push(prev + stake * (names.length * wl[i] - pool));
+    });
+  }
+  const chartLabels = ["Start", ...chartPeriods.map(([, label]) => label.replace(/^Wk /, ""))];
+  const chartSeries: MoneySeries[] = names.map((n) => ({ name: n, values: running[n] }));
 
   return (
     <>
@@ -136,6 +161,17 @@ export default async function Results() {
           </tfoot>
         </table>
       </div>
+
+      {chartPeriods.length > 0 && (
+        <div className="card" style={{ marginTop: 18 }}>
+          <h2 style={{ margin: "0 0 2px", fontSize: 17 }}>Money over the season</h2>
+          <p className="sub" style={{ margin: "0 0 10px" }}>
+            Each player&apos;s running total after every week. Above the line is up
+            money, below is down. Hover or tap a week for everyone&apos;s number.
+          </p>
+          <MoneyChart labels={chartLabels} series={chartSeries} />
+        </div>
+      )}
     </>
   );
 }

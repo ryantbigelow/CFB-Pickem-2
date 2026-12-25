@@ -13,6 +13,14 @@
   --neg: #e34948;
   --good: #0ca30c;
   --warn: #fab219;
+  /* One color per player on the Results money chart, in fixed order (never
+     by rank). Checked for colorblind separation on both backgrounds. */
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  --series-5: #ee7fac;
+  --series-6: #008a17;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -27,6 +35,12 @@
     --accent: #3987e5;
     --pos: #3987e5;
     --neg: #e66767;
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --series-3: #00a888;
+    --series-4: #d28e05;
+    --series-5: #e24d8b;
+    --series-6: #0aac23;
   }
 }
 
@@ -240,3 +254,17 @@ a.lg:hover { border-color: var(--ink-2); }
 .lg.graded-win { background: color-mix(in srgb, var(--good) 10%, var(--surface)); border-color: color-mix(in srgb, var(--good) 40%, var(--border)); }
 .lg.graded-loss { background: color-mix(in srgb, var(--neg) 10%, var(--surface)); border-color: color-mix(in srgb, var(--neg) 40%, var(--border)); }
 .empty { color: var(--muted); font-size: 13.5px; padding: 30px 0; text-align: center; }
+
+/* Results: running money chart */
+.moneychart .tick { font-size: 11px; fill: var(--muted); }
+.moneychart .endlabel { font-size: 12px; fill: var(--ink); font-weight: 600; }
+.moneychart .tip {
+  position: absolute; pointer-events: none; min-width: 140px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+  padding: 7px 9px; font-size: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.12);
+}
+.moneychart .tip strong { display: block; margin-bottom: 3px; }
+.moneychart .tip .row { display: flex; justify-content: space-between; gap: 12px; font-variant-numeric: tabular-nums; }
+.moneychart i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+.moneychart .legend { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 16px; margin-top: 10px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.moneychart .legend .hl { color: var(--muted); }

@@ -40,6 +40,12 @@ own initiative.
    season totals, money owed. Rows: every period with a graded pick, plus
    every open/upcoming period as a blank row; a past period with nothing
    graded (Wk 14 in 2026) is hidden.
+   Below the table, "Money over the season" (`app/results/money-chart.tsx`):
+   each player's running net $ after every graded period, from $0, the $0
+   line as the x-axis — same formula as `payouts`, one period at a time, so
+   the last point equals the Money row (checked against live data, Dec
+   2026). Colors are per player (`--series-1..6` in `globals.css`), never
+   by rank; end labels and a now/high/low legend carry identity too.
 4. **History** (`/history`) — the four archived pre-app seasons: an all-time
    leaderboard, charts, a "record book" of superlatives, and the AI Lock of the
    Week's track record.
