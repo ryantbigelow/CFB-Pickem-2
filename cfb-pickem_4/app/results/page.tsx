@@ -22,15 +22,17 @@ export default async function Results() {
 
   // Player columns in draft order where possible, else alphabetical.
   const names = [...new Set(rows.map((r) => r.name))].sort();
-  // Only periods where something has actually been graded. weekly_grid has a
-  // row for every period in the season, so without this the grid showed
-  // blank lines for periods nobody played (Wk 14, skipped in 2026 -- the
-  // calendar only had 13 regular-season Saturdays) and for future periods
-  // that haven't started. A period appears as soon as its first pick grades.
+  // Which periods get a row: any period where something has been graded,
+  // plus every period still to come (open or upcoming) as a blank row, so
+  // the grid shows the whole rest of the season like the old spreadsheet
+  // (Ryan, Dec 2026). What stays hidden is a period that's already behind
+  // us with nothing graded -- Wk 14, skipped in 2026 because the calendar
+  // only had 13 regular-season Saturdays -- which used to show as a
+  // confusing blank line.
   const played = new Set(rows.filter((r) => r.w + r.l > 0).map((r) => r.seq));
-  const periods = [...new Map(rows.filter((r) => played.has(r.seq)).map((r) => [r.seq, r.period])).entries()].sort(
-    (a, b) => a[0] - b[0]
-  );
+  const periods: [number, string][] = active.periods
+    .filter((p: any) => played.has(p.seq) || p.status === "open" || p.status === "upcoming")
+    .map((p: any) => [p.seq as number, p.label as string]);
 
   const cell = (seq: number, name: string) =>
     rows.find((r) => r.seq === seq && r.name === name);

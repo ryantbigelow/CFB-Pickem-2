@@ -37,7 +37,9 @@ own initiative.
 2. **Scoreboard** (`/scoreboard`) — live scores for picked games, updating, with
    each pick showing whether it's currently covering.
 3. **Results** (`/results`) — the spreadsheet grid: W/L per player per week,
-   season totals, money owed.
+   season totals, money owed. Rows: every period with a graded pick, plus
+   every open/upcoming period as a blank row; a past period with nothing
+   graded (Wk 14 in 2026) is hidden.
 4. **History** (`/history`) — the four archived pre-app seasons: an all-time
    leaderboard, charts, a "record book" of superlatives, and the AI Lock of the
    Week's track record.
@@ -528,11 +530,13 @@ is the only one that matters:
   go back to Bowl 2 to fix a pick and return to CFP 1.
 - As the last period, CFP 1 is never closed by the Sunday cron (nothing
   after it to open); its window ending Jan 1 keeps the semis and title
-  from ever being imported. A one-week Bowl 1/Bowl 2 split was written up
-but never run in Supabase; when Mark picked a Dec 23 game under Bowl 1,
-the family chose to keep Bowl 1 as made, and that file was removed.
-**Check the live `periods` table (Supabase MCP) before assuming a
-migration in this repo was applied.**
+  from ever being imported.
+
+A one-week Bowl 1/Bowl 2 split was written up but never run in Supabase;
+when Mark picked a Dec 23 game under Bowl 1, the family chose to keep
+Bowl 1 as made, and that file was removed. **Check the live `periods`
+table (Supabase MCP) before assuming a migration in this repo was
+applied.**
 2026 had only 13 regular-season Saturdays, so "Wk 14" went unused — count
 the Saturdays when setting up a future season.
 
