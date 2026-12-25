@@ -66,6 +66,9 @@ export type Slot = {
   result: string | null;
   available: boolean;
   espn_id: string | null;
+  /** Who holds the other side of this bet (so this slot is closed), or
+   * null. Undefined until db/migrate-011.sql has run. */
+  blocked_by?: string | null;
 };
 
 export type LivePick = {

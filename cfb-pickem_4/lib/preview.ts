@@ -381,6 +381,9 @@ export async function generateWeekendPreview(force = false): Promise<PreviewResu
     arr.push({ player: pick.player, bet: pick.bet });
     bySlot.set(key, arr);
   }
+  // Since Dec 2026 one_side_per_market makes this impossible for new picks
+  // (one side per bet), so it's normally empty -- harmless, kept for any
+  // older period's data.
   const headToHead = [...bySlot.entries()]
     .filter(([, sides]) => sides.length >= 2)
     .map(([key, sides]) => ({ game: key.split("|")[0], market: key.split("|")[1], sides }));

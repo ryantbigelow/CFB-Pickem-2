@@ -138,12 +138,15 @@ export default function Picker({
                     (x) => x.market === market && x.side === side
                   );
                   if (!s) return null;
-                  const cls = s.pick_id ? "taken" : dead ? "dead" : "";
+                  // One side per bet: once someone holds the other side,
+                  // this one's closed (db constraint one_side_per_market).
+                  const blocked = !s.pick_id && !!s.blocked_by;
+                  const cls = s.pick_id ? "taken" : dead ? "dead" : blocked ? "blocked" : "";
                   return (
                     <button
                       key={`${market}-${side}`}
                       className={`slot ${cls}`}
-                      disabled={dead && !s.pick_id}
+                      disabled={(dead || blocked) && !s.pick_id}
                       onClick={() => open(g, s)}
                     >
                       <span>
@@ -151,6 +154,9 @@ export default function Picker({
                         <span className="num">{slotNumber(s)}</span>
                       </span>
                       {s.owner ? <span className="who">{s.owner}</span> : null}
+                      {blocked && !dead ? (
+                        <span className="who">{s.blocked_by} has the other side</span>
+                      ) : null}
                     </button>
                   );
                 })}

@@ -33,7 +33,7 @@ from periods pe join games g on g.period_id=pe.id and g.external_id='e1', player
 where pe.seq=1 and pl.name='Luke';
 
 insert into picks (period_id, player_id, game_id, market, side, line, pick_number)
-select pe.id, pl.id, g.id, 'spread','away', 7.0, 2
+select pe.id, pl.id, g.id, 'total','under', 52.5, 2
 from periods pe join games g on g.period_id=pe.id and g.external_id='e1', players pl
 where pe.seq=1 and pl.name='Ryan';
 
@@ -52,10 +52,10 @@ from pick_edits e join players pl on pl.id=e.player_id
 order by e.created_at;
 
 \echo ''
-\echo '  Auburn +7 should be back on the board (Ryan vacated it):'
-select away_team||' '||side as slot, owner, available
+\echo '  Alabama/Auburn under (and over) should be back on the board (Ryan vacated it):'
+select market||' '||side as slot, owner, available
 from slot_board where game_id=(select id from games where external_id='e1')
-  and market='spread' and side='away';
+  and market='total' order by side;
 
 \echo ''
 \echo '=== TEST 4: manual line override (the number agreed in the group text) ==='
@@ -254,7 +254,7 @@ select id, 1, 'Wk 1', 'open' from seasons where label = 't12';
 insert into games (period_id, external_id, home_team, away_team, kickoff)
 select pe.id, v.eid, 'Home', 'Away', now()
 from periods pe join seasons s on s.id = pe.season_id
-cross join (values ('g1'),('g2')) v(eid)
+cross join (values ('g1'),('g2'),('g3')) v(eid)
 where s.label = 't12';
 
 \echo 'nobody has picked yet -- should be T12A, first in the announced order'
@@ -275,7 +275,7 @@ select name from next_picker(
 insert into picks (period_id, player_id, game_id, market, side, line)
 select pe.id, pl.id, g.id, 'spread', 'away', 3
 from periods pe join seasons s on s.id=pe.season_id
-join games g on g.period_id=pe.id and g.external_id='g1', players pl
+join games g on g.period_id=pe.id and g.external_id='g2', players pl
 where s.label='t12' and pl.name='T12C';
 insert into picks (period_id, player_id, game_id, market, side, line)
 select pe.id, pl.id, g.id, 'total', 'over', 45
@@ -292,7 +292,7 @@ from next_picker((select pe.id from periods pe join seasons s on s.id=pe.season_
 insert into picks (period_id, player_id, game_id, market, side, line)
 select pe.id, pl.id, g.id, 'total', 'under', 45
 from periods pe join seasons s on s.id=pe.season_id
-join games g on g.period_id=pe.id and g.external_id='g1', players pl
+join games g on g.period_id=pe.id and g.external_id='g2', players pl
 where s.label='t12' and pl.name='T12B';
 select name from next_picker(
   (select pe.id from periods pe join seasons s on s.id=pe.season_id where s.label='t12'));
@@ -301,12 +301,12 @@ select name from next_picker(
 insert into picks (period_id, player_id, game_id, market, side, line)
 select pe.id, pl.id, g.id, 'spread', 'home', -3
 from periods pe join seasons s on s.id=pe.season_id
-join games g on g.period_id=pe.id and g.external_id='g2', players pl
+join games g on g.period_id=pe.id and g.external_id='g3', players pl
 where s.label='t12' and pl.name='T12A';
 insert into picks (period_id, player_id, game_id, market, side, line)
-select pe.id, pl.id, g.id, 'spread', 'away', 3
+select pe.id, pl.id, g.id, 'total', 'over', 45
 from periods pe join seasons s on s.id=pe.season_id
-join games g on g.period_id=pe.id and g.external_id='g2', players pl
+join games g on g.period_id=pe.id and g.external_id='g3', players pl
 where s.label='t12' and pl.name='T12B';
 
 select case when count(*) = 0 then 'CORRECT -- everyone has picked, no one left'
@@ -323,3 +323,38 @@ where home_team = 'Alabama' and away_team = 'Auburn' and tv is not null;
 
 select case when tv is null then 'UNANNOUNCED GAME STILL NULL (correct)' end as unannounced_check
 from live_picks where home_team = 'Georgia' and away_team = 'Clemson' limit 1;
+
+\echo '=== TEST 14: one side per bet -- the opposite side is closed once one is taken ==='
+-- Fresh game in period 1, nobody on it yet.
+insert into games (period_id, external_id, home_team, away_team, kickoff)
+select pe.id, 'e14', 'Oregon', 'Utah', now() + interval '3 days'
+from periods pe join seasons s on s.id = pe.season_id where s.label = '26-27' and pe.seq = 1;
+
+-- Luke takes the under.
+insert into picks (period_id, player_id, game_id, market, side, line)
+select g.period_id, (select id from players where name='Luke'), g.id, 'total', 'under', 51.5
+from games g where g.external_id='e14';
+
+-- The over now shows as closed, naming Luke; the spread slots are untouched.
+select market, side, available, blocked_by from slot_board
+where external_id='e14' order by market, side;
+
+-- Ryan tries the over: must fail on one_side_per_market.
+do $$ begin
+  insert into picks (period_id, player_id, game_id, market, side, line)
+  select g.period_id, (select id from players where name='Ryan'), g.id, 'total', 'over', 51.5
+  from games g where g.external_id='e14';
+  raise notice 'OPPOSITE SIDE WRONGLY ALLOWED';
+exception when unique_violation then
+  raise notice 'OPPOSITE SIDE REJECTED (correct): %', sqlerrm;
+end $$;
+
+-- Ryan can still take a spread side on the same game.
+insert into picks (period_id, player_id, game_id, market, side, line)
+select g.period_id, (select id from players where name='Ryan'), g.id, 'spread', 'home', -3.5
+from games g where g.external_id='e14';
+
+-- Luke can switch his own pick from under to over (an edit, same bet).
+update picks set side='over' where game_id=(select id from games where external_id='e14') and market='total';
+select market, side, owner, available, blocked_by from slot_board
+where external_id='e14' order by market, side;

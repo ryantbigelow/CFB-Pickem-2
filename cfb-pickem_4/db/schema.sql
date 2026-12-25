@@ -158,6 +158,12 @@ create table picks (
   -- a pick onto a slot someone else holds fails here, not in app code.
   constraint slot_taken_once unique (period_id, game_id, market, side),
 
+  -- One side per bet (Ryan, Dec 2026): if someone has the under, nobody
+  -- can take the over; if someone has one team against the spread,
+  -- nobody can take the other. So each game is really two claimable
+  -- bets, not four -- whoever gets there first picks the side.
+  constraint one_side_per_market unique (period_id, game_id, market),
+
   constraint one_pick_per_slot unique (period_id, pick_number)
 );
 
@@ -367,14 +373,20 @@ select g.period_id, g.id as game_id, g.external_id,
             when s.market = 'spread' and s.side = 'away' then -g.current_spread
             else g.current_total end as current_line,
        pk.id as pick_id, pl.name as owner, pk.line as locked_line, pk.result,
-       (pk.id is null and g.kickoff > now() and g.status = 'scheduled') as available,
-       g.espn_id
+       (pk.id is null and op.id is null
+        and g.kickoff > now() and g.status = 'scheduled') as available,
+       g.espn_id,
+       opl.name as blocked_by   -- who holds the OTHER side of this bet, so
+                                -- this slot can't be taken (one_side_per_market)
 from games g
 cross join (values ('spread','home'),('spread','away'),
                    ('total','over'),('total','under')) as s(market,side)
 left join picks pk on pk.game_id = g.id
                   and pk.market = s.market and pk.side = s.side
-left join players pl on pl.id = pk.player_id;
+left join players pl on pl.id = pk.player_id
+left join picks op on op.game_id = g.id
+                  and op.market = s.market and op.side <> s.side
+left join players opl on opl.id = op.player_id;
 
 
 -- ---- PAGE 2: the live dashboard ----------------------------

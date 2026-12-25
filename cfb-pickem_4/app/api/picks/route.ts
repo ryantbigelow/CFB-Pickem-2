@@ -29,6 +29,8 @@ function explain(e: { code?: string; message?: string } | null): string {
   if (e.code === "23505") {
     if (e.message?.includes("slot_taken_once"))
       return "Someone already has that side. Refresh to see who.";
+    if (e.message?.includes("one_side_per_market"))
+      return "Someone already has the other side of that bet — one side per bet. Refresh to see who.";
     if (e.message?.includes("one_pick_per_slot"))
       return "That draft slot number is already used this week.";
     return "That's already taken.";

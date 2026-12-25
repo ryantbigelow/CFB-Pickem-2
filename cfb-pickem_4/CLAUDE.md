@@ -72,9 +72,14 @@ turn enforcement, notifications.
   a one-line, non-blocking joke ("You trying to jump the gun?") when the
   player chosen in the dropdown isn't the one currently indicated. Purely
   cosmetic — never add a real restriction here; see the guiding principle.
-- **Four claimable slots per game:** spread/home, spread/away, total/over,
-  total/under. Each claimed once league-wide per period. Two players may hold
-  opposite sides of the same game.
+- **Four slots per game, but one side per bet:** spread/home, spread/away,
+  total/over, total/under. Since Dec 2026 (Ryan's call), once someone takes
+  one side of a bet, the other side is closed — nobody can take the over if
+  someone has the under, or the other team against the spread. So each game
+  is really two claimable bets per period. Enforced by the database
+  (`one_side_per_market`, `db/migrate-011.sql`); the Picks page greys out
+  the closed side and names who holds the other one (`slot_board.blocked_by`).
+  Capacity math for sizing a period is therefore **2 picks per game**, not 4.
 - **Two picks per player per week**, except postseason rounds — hence
   `picks_per_player` on `periods`.
 - **A game is claimable until its own kickoff.**
@@ -546,7 +551,9 @@ hand, CFB's pick count). Before the 27-28 regular season ends:
    in one migration, then show Ryan the whole schedule as a calendar
    for a yes before running it.
 3. Size each period by its game count: 6 players × picks each must leave
-   room in 4 slots per game (CFB has ~3 games = 12 slots, so 1 pick).
+   room in **2 bets per game** (one side per bet — see "The game"). CFB's
+   ~3 games = 6 bets for 6 picks: every bet gets taken, the last picker
+   gets what's left.
 4. Make sure every game day falls in exactly one window — gaps (like
    Jan 3–4 almost did) mean a game shows up nowhere.
 5. Check the live `periods` table afterward, not just the repo.
@@ -557,8 +564,8 @@ playoff games, instead of slicing December by date. Ryan expects the
 playoff to grow to 24 teams for 27-28 — confirm the format and dates
 first, don't assume. More playoff games make this work better: a round
 or two per period gives plenty of slots for 2 picks each. Two rules
-still hold: (a) a single game has only 4 slots, so a title-game-only
-period can't give 6 players a pick — keep the title with the semis;
+still hold: (a) a single game has only 2 bets (one side per bet), so a
+title-game-only period can't give 6 players a pick — keep the title with the semis;
 (b) playoff and bowl games share dates, so date windows alone can't
 sort them. Two code changes needed before this can run, built and
 tested in the offseason, not during bowl week:

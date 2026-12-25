@@ -34,7 +34,9 @@ site**, also run `db/migrate-005.sql` the same way. **If you're adding the
 Picks page's "Up next" indicator**, also run `db/migrate-006.sql`. **If
 you're adding the Picks page's per-week date filtering and ESPN links**,
 also run `db/migrate-007.sql`. **If you're adding the Scoreboard's TV
-channel**, also run `db/migrate-008.sql`.
+channel**, also run `db/migrate-008.sql`. **For the one-side-per-bet rule**
+(nobody can take the over if someone has the under, same for the spread),
+run `db/migrate-011.sql`.
 
 ### Adding the environment variables in Vercel
 
