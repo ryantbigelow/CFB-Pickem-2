@@ -84,7 +84,10 @@ turn enforcement, notifications.
   `picks_per_player` on `periods`.
 - **A game is claimable until its own kickoff.**
 - **Week 0 and Week 1 are ONE period** (Aug 27 – Sep 7, 2026).
-- **18 periods/season:** Wk 0-1, Wk 2..Wk 14, Chmp, Bowl 1, Bowl 2, CFB.
+- **Periods/season:** Wk 0-1, Wk 2..Wk 14, Chmp, Bowl 1, Bowl 2, then the
+  playoff. 26-27 ended with 19: the old single "CFB" period was split into
+  CFP 1 (quarterfinals) and CFP 2 (semis + title) on Christmas — see the
+  postseason section below.
 
 ## Picks are editable — this is a requirement, not an edge case
 
@@ -485,10 +488,45 @@ the open period's `window_end` is tomorrow or sooner (in `APP_TIMEZONE`);
 otherwise it returns "holding" (`periodStillRunning()`). A regular-season
 week is a single Tue–Mon window, so it flips every Sunday exactly as
 before; a period with no window falls back to the weekly flip. The 26-27
-postseason schedule as it actually ran is in `db/migrate-009.sql` (Chmp
-Dec 1–14 incl. Army–Navy; Bowl 1 Dec 15–24; Bowl 2 Dec 25–Jan 2, opened
-early on Christmas with Bowl 1's seven unpicked games moved into it;
-CFB Jan 3–25, 1 pick; the rest 2 picks). A one-week Bowl 1/Bowl 2 split was written up
+postseason schedule as it actually ran is in `db/migrate-009.sql` and
+`db/migrate-012.sql`: Chmp Dec 1–14 incl. Army–Navy (2 picks); Bowl 1
+Dec 15–24 (2); Bowl 2 Dec 25–Jan 2, opened early on Christmas with Bowl
+1's seven unpicked games moved into it, **non-playoff bowls only** (2);
+CFP 1 Dec 30–Jan 1, the four quarterfinals (1); CFP 2 Jan 3–Feb 1, the
+semis + title (1).
+
+**Overlapping periods (Dec 2026).** Bowl 2 and CFP 1 share dates — the
+quarterfinals are played between other bowls — so for the first time two
+periods' games run at once. Still only ONE period is `open` for picking
+at a time; what changed is everything that used to assume the open period
+is the only one that matters:
+- **Games are sorted by hand, not by date.** The quarterfinals were moved
+  into CFP 1 by editing `games.period_id`, and `refreshLinesIfStale()`
+  (`lib/lines.ts`) now never imports an event that already has a row in
+  another period of the season — otherwise Bowl 2's hourly refresh would
+  copy them straight back. That lookup runs before the paid odds call and
+  fails closed (skips the refresh) on error.
+- **Scores and grading cover every period in play** — the open one plus
+  any with an ungraded pick (`periodsInPlay()`/`syncSeason()` in
+  `lib/sync.ts`), from the Picks page, the Scoreboard, and `/api/refresh`.
+  Before this, a closed period's late games never got scored or graded
+  (also closes the latent Monday-night-game hole for regular weeks).
+- **The Scoreboard shows every period in play:** the open one, plus any
+  period with a picked game not final or kicked off within 36 hours, each
+  card labeled with its period when more than one is showing.
+- **"Next" skips a period that's already over** (`nextPeriodAfter()` in
+  `lib/periods.ts`, used by the Sunday cron and the Picks page): Bowl 2
+  still open on Sun Jan 3 goes straight to CFP 2, not to CFP 1 after its
+  games are done.
+- **The Picks page says when a period's picks are all in**, which period
+  is next, and when that period's first game kicks off — a reminder only;
+  opening it is still a Change week click. That timing is the one real
+  risk: a game can only be picked until kickoff, so CFP 1 had to be open
+  before Miami @ Utah (Wed Dec 30, 6:30 PM Central).
+- Moving between periods with Change week never touches picks: Ryan can
+  go back to Bowl 2 to fix a pick and return to CFP 1.
+- CFP 2 runs to Feb 1 only so the title game lands in it whatever its
+  date; as the last period, the Sunday cron never closes it. A one-week Bowl 1/Bowl 2 split was written up
 but never run in Supabase; when Mark picked a Dec 23 game under Bowl 1,
 the family chose to keep Bowl 1 as made, and that file was removed.
 **Check the live `periods` table (Supabase MCP) before assuming a
@@ -568,23 +606,14 @@ still hold: (a) a single game has only 2 bets (one side per bet), so a
 title-game-only period can't give 6 players a pick — keep the title with the semis;
 (b) playoff and bowl games share dates, so date windows alone can't
 sort them. Two code changes needed before this can run, built and
-tested in the offseason, not during bowl week:
-
-- **Sort games by playoff vs. bowl, not just date.** Either a flag on
-  `games` (set from ESPN's event notes, e.g. "College Football Playoff
-  Quarterfinal", or by hand), or a rule in `refreshLinesIfStale()` that
-  never re-imports a game that already belongs to another period
-  (today the upsert is keyed on `period_id, external_id`, so the
-  same game can land in two periods).
-- **Scoreboard, score sync and grading must cover every period with
-  unfinished picked games, not just the open one.** Today
-  `app/scoreboard/page.tsx`, `app/page.tsx` and `/api/refresh` all call
-  `syncScores()`/`gradeFinished()` for the open period only, so a
-  picked game in a period that's already closed stops getting scores
-  and is never graded automatically. Overlapping bowl/CFP periods
-  would hit this right away. (It's also a latent hole for any Monday
-  game picked in a week that closes Sunday — hasn't bitten as of Dec
-  2026: zero ungraded picks on started games.)
+tested in the offseason, not during bowl week — **both got built on
+Christmas 2026 instead**, when Ryan split the 26-27 playoff into CFP 1 /
+CFP 2 (see "Overlapping periods" above): the never-re-import rule in
+`lib/lines.ts`, and season-wide sync/grading/Scoreboard. What's still
+manual: deciding which games are playoff games. That was done by hand
+(Ryan named the quarterfinals; the migration moved them). For 27-28,
+consider tagging them automatically from ESPN's event notes ("College
+Football Playoff Quarterfinal") instead of by hand.
 
 ## Open questions — ask Ryan, don't guess
 

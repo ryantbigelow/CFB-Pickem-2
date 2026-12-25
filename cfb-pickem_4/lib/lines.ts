@@ -87,7 +87,12 @@ async function writeCredits(n: number | null) {
 }
 
 export async function refreshLinesIfStale(
-  period: { id: string; window_start?: string | null; window_end?: string | null },
+  period: {
+    id: string;
+    season_id?: string;
+    window_start?: string | null;
+    window_end?: string | null;
+  },
   force = false
 ): Promise<LinesResult> {
   const s = db();
@@ -120,6 +125,43 @@ export async function refreshLinesIfStale(
     if (credits !== null && credits < CREDIT_FLOOR) return stop("low-credits");
   }
 
+  // A game belongs to exactly one period. Since Dec 2026 periods can
+  // share dates (the CFP quarterfinals moved out of Bowl 2 into CFP 1,
+  // on the same days as other bowls), so the window alone can't decide
+  // it any more: skip any event that already has a row in ANOTHER period
+  // of this season. Without this, Bowl 2's next hourly refresh would
+  // re-import the quarterfinals right back into Bowl 2 (the upsert below
+  // is keyed on period_id + external_id, so the same game can land in
+  // two periods). Moving a game between periods is therefore a hand edit
+  // of games.period_id, and it stays put.
+  //
+  // Looked up BEFORE the paid odds call, and fails closed: if we can't
+  // tell which games are claimed, skip this round entirely (no credits
+  // spent) rather than risk duplicating one. Only games from yesterday on
+  // matter -- fetchSlate() returns upcoming games only.
+  let elsewhere = new Set<string>();
+  if (period.season_id) {
+    const { data: siblings, error: sibErr } = await s
+      .from("periods").select("id")
+      .eq("season_id", period.season_id).neq("id", period.id);
+    if (sibErr) {
+      console.error("[lines] period lookup failed:", sibErr);
+      return stop("error");
+    }
+    const siblingIds = (siblings ?? []).map((p: any) => p.id as string);
+    if (siblingIds.length) {
+      const { data: claimed, error: claimErr } = await s
+        .from("games").select("external_id")
+        .in("period_id", siblingIds)
+        .gte("kickoff", new Date(Date.now() - 86_400_000).toISOString());
+      if (claimErr) {
+        console.error("[lines] claimed-games lookup failed:", claimErr);
+        return stop("error");
+      }
+      elsewhere = new Set((claimed ?? []).map((g: any) => g.external_id as string));
+    }
+  }
+
   try {
     const events = await fetchSlate();
     const stamp = new Date().toISOString();
@@ -150,7 +192,11 @@ export async function refreshLinesIfStale(
       const day = todayKeyIn(APP_TIMEZONE, new Date(iso));
       return day >= period.window_start && day <= period.window_end;
     };
-    const inScope = events.filter((e) => inWindow(e.commence_time));
+    const inWindowEvents = events.filter((e) => inWindow(e.commence_time));
+
+    // Skip games another period already owns (looked up above, before
+    // the paid call).
+    const inScope = inWindowEvents.filter((e) => !elsewhere.has(e.id));
 
     const rows = inScope.map((e) => {
       const bk = e.bookmakers?.find((b) => b.key === BOOK);

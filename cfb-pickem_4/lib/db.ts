@@ -73,6 +73,7 @@ export type Slot = {
 
 export type LivePick = {
   pick_id: string;
+  period_id: string;
   player: string;
   away_team: string;
   home_team: string;

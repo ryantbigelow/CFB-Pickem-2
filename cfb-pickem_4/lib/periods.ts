@@ -39,6 +39,30 @@ export function periodStillRunning(windowEnd: string | null | undefined, now = n
   return windowEnd > tomorrow;
 }
 
+/**
+ * The period that comes after `current`: the next one by seq whose window
+ * hasn't already ended (or that has no window). Shared by the Sunday cron
+ * and the Picks page's "all picks are in" note, so both agree on "next."
+ *
+ * The skip matters in the postseason (Dec 2026): CFP 1 (the quarterfinals,
+ * Dec 30 - Jan 1) sits between Bowl 2 and CFP 2 by seq. If Bowl 2 is
+ * somehow still open on Sun Jan 3, plain seq+1 would open CFP 1 after its
+ * games are over; this goes straight to CFP 2 instead.
+ */
+export function nextPeriodAfter<P extends { seq: number; window_end?: string | null }>(
+  periods: P[],
+  current: { seq: number },
+  now = new Date()
+): P | null {
+  const today = todayKeyIn(APP_TIMEZONE, now);
+  return (
+    [...periods]
+      .filter((p) => p.seq > current.seq)
+      .sort((a, b) => a.seq - b.seq)
+      .find((p) => !p.window_end || p.window_end >= today) ?? null
+  );
+}
+
 /** Close whatever period is open, open the next one by seq -- unless the
  * open period's own dates say it runs past this weekend (see
  * periodStillRunning). If nothing is currently open, opens the earliest
@@ -62,7 +86,7 @@ export async function advanceToNextPeriod(): Promise<AdvanceResult> {
     return { advanced: true, from: "(none open)", to: first.label };
   }
 
-  const next = periods.find((p: any) => p.seq === currentlyOpen.seq + 1);
+  const next = nextPeriodAfter(periods, currentlyOpen);
   if (!next) {
     return {
       advanced: false,

@@ -14,7 +14,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { refreshLinesIfStale } from "@/lib/lines";
-import { syncScores, gradeFinished } from "@/lib/sync";
+import { syncSeason, gradeSeason } from "@/lib/sync";
 import { authorizedForCron } from "@/lib/cronAuth";
 
 export const dynamic = "force-dynamic";
@@ -57,9 +57,15 @@ export async function GET(req: Request) {
 
   /* ---------- 2. scores + grading ---------- */
   // Forced: this route is the manual/cron path, so it always checks.
+  // Every period with ungraded picks, not just the open one (see
+  // periodsInPlay in lib/sync.ts) -- a closed period's late games still
+  // need scores and grades.
+  const { data: periods } = await s
+    .from("periods").select("id").eq("season_id", season.id);
+  const active = { period, periods: periods ?? [period] };
   const sync = skipScores
-    ? { matched: 0, unmatched: 0, graded: await gradeFinished(period.id) }
-    : await syncScores(period.id, true);
+    ? { matched: 0, unmatched: 0, graded: await gradeSeason(active) }
+    : await syncSeason(active, true);
   out.scores_matched = sync.matched;
   out.scores_unmatched = sync.unmatched;
   out.picks_graded = sync.graded;

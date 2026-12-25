@@ -1,6 +1,8 @@
 import { db, activePeriod, players, nextPicker, Slot } from "@/lib/db";
 import { refreshLinesIfStale, ago, creditsSummary } from "@/lib/lines";
-import { syncScores } from "@/lib/sync";
+import { syncSeason } from "@/lib/sync";
+import { nextPeriodAfter } from "@/lib/periods";
+import LocalTime from "./local-time";
 import { APP_TIMEZONE, todayKeyIn } from "@/lib/time";
 import Picker, { GameGroup } from "./picker";
 import PeriodSelector from "./period-selector";
@@ -45,8 +47,9 @@ export default async function Page() {
   // Also sync scores/espn_id here, not just on the Scoreboard page — this is
   // what lets a game's team names link out to ESPN (below) before it's even
   // kicked off, not just once it's live. Free and throttled the same way
-  // (lib/sync.ts), so this costs nothing extra.
-  await syncScores(period.id);
+  // (lib/sync.ts), so this costs nothing extra. Every period with ungraded
+  // picks gets synced and graded, not just this one (periodsInPlay).
+  await syncSeason(active);
 
   const [{ data: slots }, roster, { data: order }, upNext] = await Promise.all([
     db().from("slot_board").select("*").eq("period_id", period.id).order("kickoff"),
@@ -88,6 +91,23 @@ export default async function Page() {
   const taken = windowed.filter((s: Slot) => s.pick_id).length;
   const target = roster.length * period.picks_per_player;
 
+  // Once this period's picks are all in, say what's next and when its
+  // first game kicks off -- a reminder, not an automatic switch. Opening
+  // the next period stays a Change week click (or the Sunday cron). The
+  // reason this exists: periods can overlap now (CFP 1's first
+  // quarterfinal kicks off while Bowl 2's bowls are still being played),
+  // and a game can only be picked until its own kickoff -- so the next
+  // period has to be opened in time, and the deadline is worth showing.
+  const next = taken >= target ? nextPeriodAfter(active.periods, period) : null;
+  let nextFirstKickoff: string | null = null;
+  if (next) {
+    const { data: first } = await db()
+      .from("games").select("kickoff").eq("period_id", next.id)
+      .gt("kickoff", new Date().toISOString())
+      .order("kickoff").limit(1);
+    nextFirstKickoff = first?.[0]?.kickoff ?? null;
+  }
+
   return (
     <>
       <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
@@ -113,6 +133,17 @@ export default async function Page() {
           "Everyone's picked for the week"
         )}
       </p>
+      {next && (
+        <p className="sub">
+          All {period.label} picks are in. Next up: <strong>{next.label}</strong>
+          {nextFirstKickoff ? (
+            <>
+              {" "}— its first game kicks off <LocalTime iso={nextFirstKickoff} />
+            </>
+          ) : null}
+          . Open it with Change week.
+        </p>
+      )}
 
       <p className="sub">
         {taken} of {target} picks in · lines {ago(lines.updatedAt)}

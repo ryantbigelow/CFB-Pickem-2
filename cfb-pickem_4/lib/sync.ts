@@ -187,3 +187,56 @@ export async function gradeFinished(periodId: string): Promise<number> {
   }
   return n;
 }
+
+/**
+ * Every period whose scores still matter right now: the open one, plus any
+ * other period of the season with a pick that isn't graded yet.
+ *
+ * Why (Dec 2026): sync and grading used to run for the OPEN period only.
+ * The moment a period closed, its unfinished games stopped getting scores
+ * and its picks were never graded. Harmless while periods closed after
+ * their games, but the postseason split overlaps: Bowl 2's Jan 1-2 bowls
+ * are still being played while CFP 1 (the quarterfinals) is open. Same
+ * hole for a Monday-night game picked in a week that closed on Sunday.
+ * A period drops off this list by itself once its last pick is graded.
+ */
+export async function periodsInPlay(active: {
+  period: { id: string };
+  periods: { id: string }[];
+}): Promise<string[]> {
+  const ids = active.periods.map((p) => p.id);
+  const { data } = await db()
+    .from("picks")
+    .select("period_id")
+    .in("period_id", ids)
+    .is("result", null);
+  return [...new Set([active.period.id, ...(data ?? []).map((r: any) => r.period_id as string)])];
+}
+
+/** syncScores() for every period in play (see periodsInPlay), totaled.
+ * What the Picks page, the Scoreboard and /api/refresh call. */
+export async function syncSeason(
+  active: { period: { id: string }; periods: { id: string }[] },
+  force = false
+): Promise<SyncResult & { periods: number }> {
+  const ids = await periodsInPlay(active);
+  const results = await Promise.all(ids.map((id) => syncScores(id, force)));
+  return {
+    periods: ids.length,
+    skipped: results.every((r) => r.skipped),
+    matched: results.reduce((n, r) => n + r.matched, 0),
+    unmatched: results.reduce((n, r) => n + r.unmatched, 0),
+    graded: results.reduce((n, r) => n + r.graded, 0),
+  };
+}
+
+/** gradeFinished() for every period in play, totaled (/api/refresh's
+ * lines-only mode, which skips the ESPN call but still grades). */
+export async function gradeSeason(active: {
+  period: { id: string };
+  periods: { id: string }[];
+}): Promise<number> {
+  const ids = await periodsInPlay(active);
+  const graded = await Promise.all(ids.map((id) => gradeFinished(id)));
+  return graded.reduce((n, g) => n + g, 0);
+}

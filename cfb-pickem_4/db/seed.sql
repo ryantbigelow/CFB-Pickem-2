@@ -58,7 +58,11 @@ from seasons s, (values
   (15,'Chmp',2,'upcoming',   '2026-12-01'::date, '2026-12-14'::date),
   (16,'Bowl 1',2,'upcoming', '2026-12-15'::date, '2026-12-24'::date),
   (17,'Bowl 2',2,'upcoming', '2026-12-25'::date, '2027-01-02'::date),
-  (18,'CFB',1,'upcoming',    '2027-01-03'::date, '2027-01-25'::date)
+  -- Bowl 2 is non-playoff bowls only; the playoff got its own two periods
+  -- (db/migrate-012.sql). CFP 1's window overlaps Bowl 2's on purpose --
+  -- games are sorted between them by hand, not by date.
+  (18,'CFP 1',1,'upcoming',  '2026-12-30'::date, '2027-01-01'::date),
+  (19,'CFP 2',1,'upcoming',  '2027-01-03'::date, '2027-02-01'::date)
 ) v(seq,label,ppp,st,ws,we)
 where s.label = '26-27'
 on conflict (season_id, seq) do nothing;
