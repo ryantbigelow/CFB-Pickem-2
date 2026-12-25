@@ -482,7 +482,7 @@ week is a single Tue–Mon window, so it flips every Sunday exactly as
 before; a period with no window falls back to the weekly flip. The 26-27
 postseason schedule as it actually ran is in `db/migrate-009.sql` (Chmp
 Dec 1–14 incl. Army–Navy; Bowl 1 Dec 15–28; Bowl 2 Dec 29–Jan 4; CFB
-Jan 5–25; 2 picks each). A one-week Bowl 1/Bowl 2 split was written up
+Jan 5–25, 1 pick; the rest 2 picks). A one-week Bowl 1/Bowl 2 split was written up
 but never run in Supabase; when Mark picked a Dec 23 game under Bowl 1,
 the family chose to keep Bowl 1 as made, and that file was removed.
 **Check the live `periods` table (Supabase MCP) before assuming a
