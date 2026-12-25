@@ -22,7 +22,13 @@ export default async function Results() {
 
   // Player columns in draft order where possible, else alphabetical.
   const names = [...new Set(rows.map((r) => r.name))].sort();
-  const periods = [...new Map(rows.map((r) => [r.seq, r.period])).entries()].sort(
+  // Only periods where something has actually been graded. weekly_grid has a
+  // row for every period in the season, so without this the grid showed
+  // blank lines for periods nobody played (Wk 14, skipped in 2026 -- the
+  // calendar only had 13 regular-season Saturdays) and for future periods
+  // that haven't started. A period appears as soon as its first pick grades.
+  const played = new Set(rows.filter((r) => r.w + r.l > 0).map((r) => r.seq));
+  const periods = [...new Map(rows.filter((r) => played.has(r.seq)).map((r) => [r.seq, r.period])).entries()].sort(
     (a, b) => a[0] - b[0]
   );
 
