@@ -36,8 +36,8 @@ you're adding the Picks page's per-week date filtering and ESPN links**,
 also run `db/migrate-007.sql`. **If you're adding the Scoreboard's TV
 channel**, also run `db/migrate-008.sql`. **For the one-side-per-bet rule**
 (nobody can take the over if someone has the under, same for the spread),
-run `db/migrate-011.sql`. `db/migrate-012.sql` is the 26-27 playoff split
-(Bowl 2 / CFP 1 / CFP 2) — already applied to the live database.
+run `db/migrate-011.sql`. `db/migrate-012.sql` and `db/migrate-013.sql` are the 26-27 playoff split
+(Bowl 2 / CFP 1, no semis/title period) — already applied to the live database.
 
 ### Adding the environment variables in Vercel
 

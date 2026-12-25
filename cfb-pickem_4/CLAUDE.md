@@ -85,9 +85,9 @@ turn enforcement, notifications.
 - **A game is claimable until its own kickoff.**
 - **Week 0 and Week 1 are ONE period** (Aug 27 – Sep 7, 2026).
 - **Periods/season:** Wk 0-1, Wk 2..Wk 14, Chmp, Bowl 1, Bowl 2, then the
-  playoff. 26-27 ended with 19: the old single "CFB" period was split into
-  CFP 1 (quarterfinals) and CFP 2 (semis + title) on Christmas — see the
-  postseason section below.
+  playoff. 26-27 ended with 18: the old "CFB" period became CFP 1 (the
+  quarterfinals) on Christmas, and the semis + title aren't picked at all
+  — see the postseason section below.
 
 ## Picks are editable — this is a requirement, not an edge case
 
@@ -489,11 +489,13 @@ otherwise it returns "holding" (`periodStillRunning()`). A regular-season
 week is a single Tue–Mon window, so it flips every Sunday exactly as
 before; a period with no window falls back to the weekly flip. The 26-27
 postseason schedule as it actually ran is in `db/migrate-009.sql` and
-`db/migrate-012.sql`: Chmp Dec 1–14 incl. Army–Navy (2 picks); Bowl 1
-Dec 15–24 (2); Bowl 2 Dec 25–Jan 2, opened early on Christmas with Bowl
-1's seven unpicked games moved into it, **non-playoff bowls only** (2);
-CFP 1 Dec 30–Jan 1, the four quarterfinals (1); CFP 2 Jan 3–Feb 1, the
-semis + title (1).
+`db/migrate-012.sql`/`013`: Chmp Dec 1–14 incl. Army–Navy (2 picks);
+Bowl 1 Dec 15–24 (2); Bowl 2 Dec 25–Jan 2, opened early on Christmas with
+Bowl 1's seven unpicked games moved into it, **non-playoff bowls only**
+(2); CFP 1 Dec 30–Jan 1, the four quarterfinals (1) — **the season's last
+period.** A CFP 2 (semis + title, 1 pick) was created and dropped the same
+day: with one side per bet, 3 games are 6 bets for 6 players, so the last
+pickers would have had no real choice. Ryan's call.
 
 **Overlapping periods (Dec 2026).** Bowl 2 and CFP 1 share dates — the
 quarterfinals are played between other bowls — so for the first time two
@@ -516,8 +518,7 @@ is the only one that matters:
   card labeled with its period when more than one is showing.
 - **"Next" skips a period that's already over** (`nextPeriodAfter()` in
   `lib/periods.ts`, used by the Sunday cron and the Picks page): Bowl 2
-  still open on Sun Jan 3 goes straight to CFP 2, not to CFP 1 after its
-  games are done.
+  still open on Sun Jan 3 won't open CFP 1 after its games are done.
 - **The Picks page says when a period's picks are all in**, which period
   is next, and when that period's first game kicks off — a reminder only;
   opening it is still a Change week click. That timing is the one real
@@ -525,8 +526,9 @@ is the only one that matters:
   before Miami @ Utah (Wed Dec 30, 6:30 PM Central).
 - Moving between periods with Change week never touches picks: Ryan can
   go back to Bowl 2 to fix a pick and return to CFP 1.
-- CFP 2 runs to Feb 1 only so the title game lands in it whatever its
-  date; as the last period, the Sunday cron never closes it. A one-week Bowl 1/Bowl 2 split was written up
+- As the last period, CFP 1 is never closed by the Sunday cron (nothing
+  after it to open); its window ending Jan 1 keeps the semis and title
+  from ever being imported. A one-week Bowl 1/Bowl 2 split was written up
 but never run in Supabase; when Mark picked a Dec 23 game under Bowl 1,
 the family chose to keep Bowl 1 as made, and that file was removed.
 **Check the live `periods` table (Supabase MCP) before assuming a
@@ -607,11 +609,13 @@ title-game-only period can't give 6 players a pick — keep the title with the s
 (b) playoff and bowl games share dates, so date windows alone can't
 sort them. Two code changes needed before this can run, built and
 tested in the offseason, not during bowl week — **both got built on
-Christmas 2026 instead**, when Ryan split the 26-27 playoff into CFP 1 /
-CFP 2 (see "Overlapping periods" above): the never-re-import rule in
+Christmas 2026 instead**, when Ryan split the 26-27 quarterfinals into
+their own CFP 1 period (see "Overlapping periods" above): the never-re-import rule in
 `lib/lines.ts`, and season-wide sync/grading/Scoreboard. What's still
 manual: deciding which games are playoff games. That was done by hand
-(Ryan named the quarterfinals; the migration moved them). For 27-28,
+(Ryan named the quarterfinals; the migration moved them). And size
+playoff periods for one side per bet: 26-27's semis + title period was
+dropped because 3 games = 6 bets for 6 players. For 27-28,
 consider tagging them automatically from ESPN's event notes ("College
 Football Playoff Quarterfinal") instead of by hand.
 

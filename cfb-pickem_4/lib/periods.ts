@@ -44,10 +44,11 @@ export function periodStillRunning(windowEnd: string | null | undefined, now = n
  * hasn't already ended (or that has no window). Shared by the Sunday cron
  * and the Picks page's "all picks are in" note, so both agree on "next."
  *
- * The skip matters in the postseason (Dec 2026): CFP 1 (the quarterfinals,
- * Dec 30 - Jan 1) sits between Bowl 2 and CFP 2 by seq. If Bowl 2 is
- * somehow still open on Sun Jan 3, plain seq+1 would open CFP 1 after its
- * games are over; this goes straight to CFP 2 instead.
+ * The skip matters when periods overlap (Dec 2026): CFP 1 (the
+ * quarterfinals, Dec 30 - Jan 1) comes after Bowl 2 by seq but ends first.
+ * If Bowl 2 is somehow still open on Sun Jan 3, plain seq+1 would open
+ * CFP 1 after its games are over; this skips it (and, with nothing after
+ * it in 26-27, leaves Bowl 2 open).
  */
 export function nextPeriodAfter<P extends { seq: number; window_end?: string | null }>(
   periods: P[],

@@ -1,4 +1,5 @@
 -- Run after schema.sql (and any earlier migrate-*.sql). Safe to run twice.
+-- NOTE: CFP 2 was removed again the same day -- see db/migrate-013.sql.
 -- ALREADY APPLIED to the live database on Dec 25, 2026 (by Claude, via the
 -- Supabase connection) -- this file is the record of exactly what ran.
 --
